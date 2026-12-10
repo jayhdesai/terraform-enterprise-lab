@@ -37,3 +37,9 @@ variable "configuration" {
   })
   default = {}
 }
+
+variable "business_unit" {
+  description = "Business unit owning the resource group"
+  type        = string
+  default     = "General"
+}

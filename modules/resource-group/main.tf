@@ -11,6 +11,7 @@ resource "azurerm_resource_group" "main" {
     CostCenter     = var.configuration.cost_center
     BackupRequired = lower(var.environment) == "prod" ? "true" : "false"
     SupportTier    = lower(var.environment) == "prod" ? "Tier-1" : "Tier-2"
+    BusinessUnit   = var.business_unit
     },
     var.tags
   )
