@@ -36,7 +36,7 @@ module "networking" {
       protocol                   = "Tcp"
       source_port_range          = "*"
       destination_port_range     = "22"
-      source_address_prefix      = "*"
+      source_address_prefix      = "40.77.178.43/32"
       destination_address_prefix = "*"
     },
     {

@@ -30,6 +30,89 @@ variable "security_rules" {
     )
   )
   default = []
+
+  validation {
+    condition = alltrue([
+      for rule in var.security_rules :
+      rule.priority >= 100 && rule.priority <= 4096
+    ])
+    error_message = "NSG rule priority must be between 100 and 4096"
+  }
+
+  validation {
+    condition = length(distinct([
+      for rule in var.security_rules : rule.priority
+    ])) == length(var.security_rules)
+
+    error_message = "Each NSG security rule must have a unique priority."
+  }
+
+  validation {
+    condition = alltrue([
+      for rule in var.security_rules :
+      contains(["Inbound", "Outbound"], rule.direction)
+    ])
+
+    error_message = "Direction must be Inbound or Outbound."
+  }
+
+  validation {
+    condition = alltrue([
+      for rule in var.security_rules :
+      contains(["Allow", "Deny"], rule.access)
+    ])
+
+    error_message = "Access must be Allow or Deny."
+  }
+
+  validation {
+    condition = length(distinct([
+      for rule in var.security_rules : rule.name
+    ])) == length(var.security_rules)
+    error_message = "Each NSG security rule must have a unique name."
+  }
+
+  validation {
+    condition = alltrue([
+      for rule in var.security_rules :
+      contains(["Tcp", "Udp", "Icmp", "Esp", "Ah", "*"], rule.protocol)
+    ])
+    error_message = "Protocol must be tcp, udp, Icmp, Esp, Ah, or *."
+  }
+
+  validation {
+    condition = alltrue([
+      for rule in var.security_rules :
+      can(regex("^([*]|[0-9]{1,5}(-[0-9]{1,5})?)$", rule.source_port_range)) &&
+      can(regex("^([*]|[0-9]{1,5}(-[0-9]{1,5})?)$", rule.destination_port_range))
+    ])
+
+    error_message = "NSG port values must be *, a valid port number, or a port range."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for rule in var.security_rules : [
+        for port_value in [
+          rule.source_port_range,
+          rule.destination_port_range
+        ] :
+        port_value == "*" ? true : can(
+          alltrue([
+            for port in split("-", port_value) :
+            tonumber(port) >= 0 && tonumber(port) <= 65535
+          ]) &&
+          (
+            length(split("-", port_value)) == 1 ||
+            tonumber(split("-", port_value)[0]) <= tonumber(split("-", port_value)[1])
+          )
+        )
+      ]
+    ]))
+
+    error_message = "Ports must be between 0 and 65535, and port ranges must be in ascending order."
+  }
+
 }
 
 variable "vnet_name" {
