@@ -63,5 +63,5 @@ module "compute" {
 
   network_interface_id = module.networking.nic_id
 
-  admin_ssh_public_key = file("/home/jd/.ssh/ansible_key.pub")
+  admin_ssh_public_key = var.admin_ssh_public_key
 }

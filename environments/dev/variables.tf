@@ -13,3 +13,8 @@ variable "environment" {
   type        = string
   default     = "dev"
 }
+variable "admin_ssh_public_key" {
+  description = "SSH public key for the development Linux VM"
+  type        = string
+  sensitive   = true
+}
