@@ -1,0 +1,17 @@
+name: Production approval Demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-approval-demo:
+    name: Demonstrate production approval gate
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - name: Confirm approval
+        run: echo "Production approval gate passed. No infrastructure was deployed."
