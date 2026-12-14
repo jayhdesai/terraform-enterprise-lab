@@ -1,0 +1,29 @@
+name: Terraform Drift Monitoring
+
+on:
+  schedule:
+    - cron: "30 3 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift-readiness:
+    name: Drift monitoring readiness gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check monitoring readiness
+        env:
+          DRIFT_MONITORING_ENABLED: ${{ vars.DRIFT_MONITORING_ENABLED }}
+        shell: bash
+        run: |
+          if [[ "$DRIFT_MONITORING_ENABLED" == "true" ]]; then
+            echo "::error::Live Azure drift monitoring is not configured in this lab."
+            echo "Backend, managed state and Azure authentication must be verified first."
+            exit 1
+          fi
+
+          echo "Drift monitoring is disabled."
+          echo "No Azure authentication or Terraform plan was executed."
