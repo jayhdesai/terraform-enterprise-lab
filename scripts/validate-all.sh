@@ -50,5 +50,12 @@ checkov -d modules --framework terraform
 
 echo ""
 echo "======================================"
+echo "STEP 6: Terraform plan safety tests"
+echo "======================================"
+
+./scripts/test-plan-safety.sh
+
+echo ""
+echo "======================================"
 echo " ALL QUALITY CHECKS COMPLETED"
 echo "======================================"
