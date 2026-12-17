@@ -35,3 +35,9 @@ variable "admin_ssh_public_key" {
   description = "SSH public key for Linux VM authentication"
   type        = string
 }
+
+variable "allow_extension_operations" {
+  description = "Allow Azure VM extension operations"
+  type        = bool
+  default     = false
+}

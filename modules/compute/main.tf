@@ -4,14 +4,21 @@ resource "azurerm_linux_virtual_machine" "main" {
   location            = var.location
   size                = var.vm_size
   admin_username      = var.admin_username
-
+  identity {
+    type = "SystemAssigned"
+  }
   network_interface_ids = [
     var.network_interface_id
   ]
 
   disable_password_authentication = true
 
-  allow_extension_operations = false
+  allow_extension_operations = var.allow_extension_operations
+
+  boot_diagnostics {
+    storage_account_uri = null
+  }
+
 
   admin_ssh_key {
     username   = var.admin_username

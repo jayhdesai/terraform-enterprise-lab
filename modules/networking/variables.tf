@@ -139,3 +139,22 @@ variable "nic_name" {
   description = "Name of the Network Interface"
   type        = string
 }
+
+variable "secondary_nic_name" {
+  description = "Name of the Secondary Network Interface"
+  type        = string
+  default     = null
+}
+
+
+variable "enable_bastion_subnet" {
+  description = "Whether to create dedicated Azure Bastion subnet"
+  type        = bool
+  default     = false
+}
+
+variable "bastion_subnet_address_prefix" {
+  description = "Address prefix reserved for Azure bastion"
+  type        = string
+  default     = "10.20.2.0/26"
+}

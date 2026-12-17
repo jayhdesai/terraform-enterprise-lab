@@ -4,3 +4,11 @@
 *.tfplan
 crash.log
 crash.*.log
+
+# Terraform variable files and secrets
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+# Generated security reports and local backups
+checkov-report.json
+*.backup-*

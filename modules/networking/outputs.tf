@@ -22,3 +22,13 @@ output "nic_id" {
   description = "ID of the Network Interface"
   value       = azurerm_network_interface.main.id
 }
+
+output "bastion_subnet_id" {
+  description = "ID of the dedicated Azure Bastion subnet"
+  value       = try(azurerm_subnet.bastion[0].id, null)
+}
+
+output "secondary_nic_id" {
+  description = "ID of the optional secondary Network Interface"
+  value       = try(azurerm_network_interface.secondary[0].id, null)
+}
