@@ -3,9 +3,6 @@ name: Saved Terraform Plan Demo
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   group: saved-plan-demo
   cancel-in-progress: false
@@ -15,7 +12,8 @@ jobs:
     name: Generate and validate saved plan
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -55,6 +53,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: generate-plan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     environment: prod
 
     steps:
