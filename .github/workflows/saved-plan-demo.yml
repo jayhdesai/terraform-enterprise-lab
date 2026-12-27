@@ -1,0 +1,80 @@
+name: Saved Terraform Plan Demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saved-plan-demo
+  cancel-in-progress: false
+
+jobs:
+  generate-plan:
+    name: Generate and validate saved plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+
+      - name: Initialize isolated Terraform demo
+        run: terraform -chdir=ci-demo/saved-plan init -backend=false -input=false
+
+      - name: Validate configuration
+        run: terraform -chdir=ci-demo/saved-plan validate
+
+      - name: Generate saved plan
+        run: terraform -chdir=ci-demo/saved-plan plan -input=false -out=ci-demo.tfplan
+
+      - name: Convert saved plan to JSON
+        run: terraform -chdir=ci-demo/saved-plan show -json ci-demo.tfplan > ci-demo/saved-plan/ci-demo.tfplan.json
+
+      - name: Check plan safety
+        run: python3 scripts/check-plan-safety.py ci-demo/saved-plan/ci-demo.tfplan.json
+
+      - name: Upload saved plan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: saved-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-demo/saved-plan/ci-demo.tfplan
+          retention-days: 1
+          if-no-files-found: error
+
+  approval-and-apply:
+    name: Approval and apply saved plan
+    if: github.ref == 'refs/heads/main'
+    needs: generate-plan
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+
+      - name: Download exact saved plan
+        uses: actions/download-artifact@v4
+        with:
+          name: saved-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ci-demo/saved-plan
+
+      - name: Initialize isolated Terraform demo
+        run: terraform -chdir=ci-demo/saved-plan init -backend=false -input=false
+
+      - name: Apply approved saved plan
+        run: terraform -chdir=ci-demo/saved-plan apply -input=false ci-demo.tfplan
+
+      - name: Verify deployment output
+        run: terraform -chdir=ci-demo/saved-plan output deployment_summary
