@@ -24,6 +24,11 @@ echo ""
 echo "STEP 1: Terraform formatting"
 terraform fmt -check -recursive
 
+echo ""
+echo "Initializing TFLint plugins"
+tflint --init --config="$PROJECT_ROOT/.tflint.hcl"
+
+
 for ENV in "${ENVIRONMENTS[@]}"; do
     ENV_DIR="$PROJECT_ROOT/environments/$ENV"
     ENV_TF_DATA_DIR="$TEMP_TF_DATA_ROOT/$ENV"
@@ -52,11 +57,8 @@ for ENV in "${ENVIRONMENTS[@]}"; do
     echo ""
     echo "STEP 4: TFLint - $ENV"
 
-    (
-        cd "$ENV_DIR"
-        tflint --init
-        tflint
-    )
+    tflint --config="$PROJECT_ROOT/.tflint.hcl" \
+        --chdir="$ENV_DIR"
 done
 
 echo ""
