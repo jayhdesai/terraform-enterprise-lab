@@ -1,0 +1,55 @@
+name: Deployment Strategy Demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: Select deployment strategy
+        required: true
+        type: choice
+        options:
+          - rolling
+          - blue-green
+          - canary
+
+permissions:
+  contents: read
+
+jobs:
+  deployment-simulation:
+    name: Simulate ${{ inputs.strategy }} deployment
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display selected strategy
+        run: |
+          echo "Selected strategy: ${{ inputs.strategy }}"
+          echo "This is a simulation. No infrastructure will be changed."
+      - name: Rolling deployment simulation
+        if: inputs.strategy == 'rolling'
+        run: |
+          echo "Starting rolling deployment"
+          for instance in 1 2 3 4; do
+            echo "Updating instance $instance"
+          done
+          echo "Rolling deployment completed"
+
+      - name: Blue-Green deployment simulation
+        if: inputs.strategy == 'blue-green'
+        run: |
+          echo "Blue environment: version 1.0"
+          echo "Green environment: version 2.0"
+          echo "Testing Green environment"
+          echo "Switching traffic to Green"
+          echo "Blue-Green simulation completed"
+
+      - name: Canary deployment simulation
+        if: inputs.strategy == 'canary'
+        run: |
+          echo "Starting canary deployment"
+          echo "Sending 5% traffic to version 2.0"
+          echo "Monitoring application health"
+          echo "Increasing traffic to 25%"
+          echo "Increasing traffic to 50%"
+          echo "Increasing traffic to 100%"
+          echo "Canary simulation completed"
