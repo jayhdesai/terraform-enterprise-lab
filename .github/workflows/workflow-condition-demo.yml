@@ -24,8 +24,12 @@ jobs:
             echo "Simulating DEV validation failure"
             exit 1
           fi
-
           echo "DEV validation successful"
+      - name: Display Azure Region
+        env:
+          AZURE_REGION: ${{ vars.AZURE_REGION }}
+        run: |
+          echo "Configured azure region: $AZURE_REGION"
   uat:
     name: UAT Validation
     needs: dev
