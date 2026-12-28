@@ -1,0 +1,34 @@
+name: Environment Promotion Demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    name: DEV Validation
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: DEV validation
+        run: echo "DEV validation successful"
+
+  uat:
+    name: UAT Validation
+    needs: dev
+    runs-on: ubuntu-latest
+    environment: uat
+    steps:
+      - name: UAT validation
+        run: echo "UAT validation successful"
+
+  prod:
+    name: PROD Promotion
+    needs: uat
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: PROD promotion
+        run: echo "PROD promotion successful"
