@@ -1,0 +1,41 @@
+name: Workflow condition Demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dev:
+    name: DEV Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate DEV
+        run: echo "DEV validation successful"
+  uat:
+    name: UAT Validation
+    needs: dev
+    if: success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate UAT
+        run: echo "UAT validation successful"
+
+  failure-report:
+    name: Failure Report
+    needs: [dev,uat]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report failure
+        run: echo "A previous environment validation failed"
+
+  final-report:
+    name: Final Report
+    needs: [dev, uat, failure-report]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Display final status
+        run: echo "Workflow execution finished"
