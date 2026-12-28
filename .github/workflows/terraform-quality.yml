@@ -47,4 +47,4 @@ jobs:
         run: terraform -chdir="environments/${{ matrix.environment }}" validate
 
       - name: Run TFLint
-        run: tflint --config=.tflint.hcl --chdir="environments/${{ matrix.environment }}"
+        run: tflint --config="$GITHUB_WORKSPACE/.tflint.hcl" --chdir="environments/${{ matrix.environment }}"
