@@ -2,7 +2,12 @@ name: Workflow condition Demo
 
 on:
   workflow_dispatch:
-
+    inputs:
+      simulate_dev_failure:
+        description: 'Simulate a DEV validation failure'
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -12,7 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate DEV
-        run: echo "DEV validation successful"
+        env:
+          SIMULATE_DEV_FAILURE: ${{ inputs.simulate_dev_failure }}
+        run: |
+          if [[ $SIMULATE_DEV_FAILURE == "true" ]]; then
+            echo "Simulating DEV validation failure"
+            exit 1
+          fi
+
+          echo "DEV validation successful"
   uat:
     name: UAT Validation
     needs: dev
