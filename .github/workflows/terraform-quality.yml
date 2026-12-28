@@ -13,3 +13,38 @@ jobs:
   terraform-quality:
     name: Reusable Terraform Quality Checks
     uses: ./.github/workflows/reusable-terraform-validation.yml
+
+  environment-matrix:
+    name: Validate ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        environment: [dev, uat, prod]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.17.2
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6
+        with:
+          tflint_version: v0.66.0
+
+      - name: Initialize Terraform
+        run: terraform -chdir="environments/${{ matrix.environment }}" init -backend=false -input=false
+
+      - name: Validate Terraform
+        run: terraform -chdir="environments/${{ matrix.environment }}" validate
+
+      - name: Run TFLint
+        run: tflint --config=.tflint.hcl --chdir="environments/${{ matrix.environment }}"
