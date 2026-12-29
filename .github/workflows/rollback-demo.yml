@@ -1,0 +1,54 @@
+name: Rollback Demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulate_deployment_failure:
+        description: 'Simulate a failed deployment of version 2.0'
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback-demo:
+    name: Deployment and Rollback Simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Deploy new version
+        id: deploy
+        continue-on-error: true
+        env:
+          SIMULATE_FAILURE: ${{ inputs.simulate_deployment_failure }}
+        run: |
+          echo "Deploying application version 2.0"
+
+          if [[ "$SIMULATE_FAILURE" == "true" ]]; then
+            echo "Health check failed for version 2.0"
+            exit 1
+          fi
+
+          echo "Version 2.0 passed its health check"
+
+      - name: Roll back to previous version
+        if: steps.deploy.outcome == 'failure'
+        run: |
+          echo "Deployment failed. Starting rollback.."
+          echo "Restoring previous healthy version 1.0"
+          echo "Version 1.0 health check passed"
+          echo "Rollback completed successfully"
+
+      - name: Display final deployment status
+        if: always()
+        env:
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+        run: |
+          if [[ "$DEPLOY_OUTCOME" == "failure" ]]; then
+            echo "New deployment failed; rollback was triggered."
+          else
+            echo "New deployment completed successfully."
+          fi
