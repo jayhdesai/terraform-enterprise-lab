@@ -1,0 +1,173 @@
+name: Enterprise CI/CD Capstone
+
+on:
+  workflow_dispatch:
+    inputs:
+      strategy:
+        description: Select deployment strategy
+        required: true
+        type: choice
+        options:
+          - rolling
+          - blue-green
+          - canary
+        default: rolling
+
+      simulate_deployment_failure:
+        description: Simulate deployment failure and rollback
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  quality-validation:
+    name: Complete Terraform Quality Validation
+    uses: ./.github/workflows/reusable-terraform-validation.yml
+
+  environment-matrix:
+    name: Validate ${{ matrix.environment }}
+    needs: quality-validation
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        environment: [dev, uat, prod]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.17.2
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6
+        with:
+          tflint_version: v0.66.0
+
+      - name: Initialize TFLint plugins
+        run: tflint --init --config="$GITHUB_WORKSPACE/.tflint.hcl"
+
+      - name: Initialize Terraform
+        run: terraform -chdir="environments/${{ matrix.environment }}" init -backend=false -input=false
+
+      - name: Validate Terraform
+        run: terraform -chdir="environments/${{ matrix.environment }}" validate
+
+      - name: Run TFLint
+        run: tflint --config="$GITHUB_WORKSPACE/.tflint.hcl" --chdir="environments/${{ matrix.environment }}"
+
+  dev:
+    name: DEV Promotion
+    needs: [quality-validation, environment-matrix]
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: DEV promotion
+        run: echo "DEV promotion successful"
+
+  uat:
+    name: UAT Promotion
+    needs: dev
+    runs-on: ubuntu-latest
+    environment: uat
+
+    steps:
+      - name: UAT promotion
+        run: echo "UAT promotion successful"
+
+  prod:
+    name: PROD Deployment Simulation
+    needs: uat
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 5
+
+    steps:
+      - name: Simulate deployment
+        id: deployment
+        continue-on-error: true
+        env:
+          DEPLOYMENT_STRATEGY: ${{ inputs.strategy }}
+          SIMULATE_FAILURE: ${{ inputs.simulate_deployment_failure }}
+        run: |
+          echo "Selected deployment strategy: $DEPLOYMENT_STRATEGY"
+
+          case "$DEPLOYMENT_STRATEGY" in
+            rolling)
+              echo "Simulating rolling deployment"
+              ;;
+            blue-green)
+              echo "Simulating blue-green deployment"
+              ;;
+            canary)
+              echo "Simulating canary deployment"
+              ;;
+            *)
+              echo "Unsupported deployment strategy"
+              exit 1
+              ;;
+          esac
+
+          if [[ "$SIMULATE_FAILURE" == "true" ]]; then
+            echo "Deployment health check failed"
+            exit 1
+          fi
+
+          echo "Deployment successful"
+
+      - name: Rollback deployment
+        if: steps.deployment.outcome == 'failure'
+        run: |
+          echo "Deployment failed. Starting rollback."
+          echo "Restoring previous healthy version 1.0"
+          echo "Rollback completed successfully"
+
+      - name: PROD final status
+        if: always()
+        env:
+          DEPLOY_OUTCOME: ${{ steps.deployment.outcome }}
+        run: |
+          if [[ "$DEPLOY_OUTCOME" == "failure" ]]; then
+            echo "Deployment failed; rollback was triggered."
+          else
+            echo "New deployment completed successfully."
+          fi
+
+  final-report:
+    name: Enterprise Pipeline Final Report
+    needs: [quality-validation, environment-matrix, dev, uat, prod]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display pipeline results
+        env:
+          QUALITY_STATUS: ${{ needs.quality-validation.result }}
+          MATRIX_STATUS: ${{ needs.environment-matrix.result }}
+          DEV_STATUS: ${{ needs.dev.result }}
+          UAT_STATUS: ${{ needs.uat.result }}
+          PROD_STATUS: ${{ needs.prod.result }}
+        run: |
+          echo "Enterprise CI/CD Pipeline Summary"
+          echo "Quality validation: $QUALITY_STATUS"
+          echo "Environment matrix: $MATRIX_STATUS"
+          echo "DEV promotion: $DEV_STATUS"
+          echo "UAT promotion: $UAT_STATUS"
+          echo "PROD deployment: $PROD_STATUS"
+          if [[ "$QUALITY_STATUS" != "success" || "$MATRIX_STATUS" != "success" || "$DEV_STATUS" != "success" || "$UAT_STATUS" != "success" || "$PROD_STATUS" != "success" ]]; then
+            echo "One or more required pipeline stages failed or were skipped."
+            exit 1
+          fi
+
+          echo "All required pipeline stages completed successfully."
