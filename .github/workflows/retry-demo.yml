@@ -2,6 +2,12 @@ name: Retry Demo
 
 on:
   workflow_dispatch:
+    inputs:
+      simulate_permanent_failure:
+        description: 'Simulate failure on all three attempts'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,17 +19,27 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Retry temporary failure
+      - name: Retry operation
         shell: bash
+        env:
+          SIMULATE_PERMANENT_FAILURE: ${{ inputs.simulate_permanent_failure }}
         run: |
           for attempt in 1 2 3; do
             echo "Attempt $attempt"
 
-            if [[ "$attempt" -lt 3 ]]; then
+            if [[ "$SIMULATE_PERMANENT_FAILURE" == "true" ]]; then
+              echo "Simulated permanent failure"
+            elif [[ "$attempt" -lt 3 ]]; then
               echo "Temporary failure. Retrying..."
-              sleep 2
             else
-              echo "Operation successful on attempt $attempt"
+              echo "operation successful on attempt $attempt"
               exit 0
             fi
+
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep 2
+            fi
           done
+
+          echo "All three attempts failed."
+          exit 1
