@@ -1,0 +1,29 @@
+name: Retry Demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retry-demo:
+    name: Simulate Retry Handling
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Retry temporary failure
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt"
+
+            if [[ "$attempt" -lt 3 ]]; then
+              echo "Temporary failure. Retrying..."
+              sleep 2
+            else
+              echo "Operation successful on attempt $attempt"
+              exit 0
+            fi
+          done
